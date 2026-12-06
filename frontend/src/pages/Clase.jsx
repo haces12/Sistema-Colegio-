@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import CoolAlert from 'coolalertjs/dist/coolalert.js';
+import ExportarBotones from '../components/ExportarBotones.jsx';
 import { apiFetch, puedeEliminar, puedeModificar, normalizarTexto } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
@@ -152,7 +153,7 @@ export default function Clase() {
                 setMsg({ texto: 'Clase ingresada.', tipo: 'ok' });
                 CoolAlert.show({ icon: 'success', title: '¡Guardado!', text: 'La clase fue ingresada correctamente.', confirmButtonText: 'Aceptar', showCancelButton: false });
             } else if (modo === 'modificar' && mostrarModificar) {
-                await apiFetch(`/clase/${seleccionadoId}`, { method: 'POST', body: JSON.stringify(form) });
+                await apiFetch(`/clase/${seleccionadoId}`, { method: 'PUT', body: JSON.stringify(form) });
                 setMsg({ texto: 'Clase actualizada.', tipo: 'ok' });
                 CoolAlert.show({ icon: 'success', title: '¡Actualizado!', text: 'La clase fue actualizada correctamente.', confirmButtonText: 'Aceptar', showCancelButton: false });
             }
@@ -171,6 +172,20 @@ export default function Clase() {
         };
     }
 
+
+    // Columnas para exportar a Excel / PDF (las mismas de la tabla)
+    const columnasExportar = [
+        { titulo: 'ID', valor: r => r.cod_cl },
+        { titulo: 'Nombre', valor: r => r.nom_cl },
+        { titulo: 'Horario', valor: r => r.horario_cl },
+        { titulo: 'Días', valor: r => r.dias_cl },
+        { titulo: 'Modalidad', valor: r => r.modalidad_cl },
+        { titulo: 'Sección', valor: r => nombreSeccion(r.cod_sec) },
+        { titulo: 'Profesor', valor: r => nombreProfesor(r.id_emp) },
+        { titulo: 'Aula', valor: r => (r.cod_aula ? nombreAula(r.cod_aula) : '') },
+        { titulo: 'Estado', valor: r => r.estado }
+    ];
+
     return (
         <div className="page-inner">
             <div className="page-header-inner">
@@ -185,6 +200,8 @@ export default function Clase() {
                     <button className="btn" onClick={abrirIngresar}>Ingresar</button>
                     {mostrarModificar && <button className="btn" onClick={abrirModificar}>Modificar</button>}
                     {mostrarEliminar && <button className="btn danger" onClick={eliminar}>Eliminar</button>}
+                    <ExportarBotones titulo="Clases" archivo="clases" columnas={columnasExportar}
+                                     filas={registrosFiltrados} filtro={filtro} />
                 </div>
 
                 {mostrarBuscador && (
