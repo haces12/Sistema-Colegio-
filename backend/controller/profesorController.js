@@ -6,6 +6,7 @@ module.exports = crearCrud({
   pk: 'id_emp',
   pkAuto: false, // el profesor usa el mismo id del empleado
   nombre: 'el profesor',
+  busqueda: "CONCAT_WS(' ', t.id_emp, t.pnom_emp, t.snom_emp, t.pape_emp, t.sape_emp, t.especialidad_pr, t.titulo_pr)",
   // Incluye el nombre del empleado para que el frontend lo pueda mostrar
   listaSql: `
     SELECT p.*, e.pnom_emp, e.snom_emp, e.pape_emp, e.sape_emp
