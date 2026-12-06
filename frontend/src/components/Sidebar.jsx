@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import {
     LayoutDashboard, GraduationCap, BookMarked, CalendarClock, Users, UserCog,
-    BookOpen, LayoutGrid, Building2, PanelLeftClose, PanelLeftOpen, LogOut
+    BookOpen, LayoutGrid, Building2, PanelLeftClose, PanelLeftOpen, LogOut, CircleUserRound
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { tieneAccesoRuta } from '../api.js';
@@ -61,7 +61,7 @@ export default function Sidebar({ colapsado, onToggle }) {
 
             <div className="sidebar-bottom">
                <div className="sidebar-profile">
-                     <i className="bi bi-person-circle"></i>
+                     <CircleUserRound size={28} strokeWidth={1.6} className="sidebar-avatar" />
                     {!colapsado && <span className="sidebar-user">{nombre}</span>}
                 </div>
                 <button className="sidebar-link salir" onClick={logout} title="Cerrar sesión">
