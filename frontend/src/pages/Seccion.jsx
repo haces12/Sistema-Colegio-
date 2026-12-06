@@ -152,7 +152,9 @@ export default function Seccion() {
     // Columnas para exportar a Excel / PDF (las mismas de la tabla)
     const columnasExportar = [
         { titulo: 'Código', valor: r => r.cod_sec },
-        { titulo: 'Cupo', valor: r => r.cupomax_sec },
+        { titulo: 'Inscritos', valor: r => Number(r.inscritos ?? 0) },
+        { titulo: 'Cupo máximo', valor: r => r.cupomax_sec },
+        { titulo: 'Disponibles', valor: r => Math.max((r.cupomax_sec ?? 0) - (r.inscritos ?? 0), 0) },
         { titulo: 'Edificio', valor: r => r.edificio_sec },
         { titulo: 'Aula', valor: r => r.aula_sec },
         { titulo: 'Curso', valor: r => nombreCurso(r.cod_cur) },
@@ -222,7 +224,7 @@ export default function Seccion() {
                 <table>
                     <thead>
                         <tr>
-                            <th>Código</th><th>Cupo</th><th>Edificio</th>
+                            <th>Código</th><th>Inscritos / Cupo</th><th>Edificio</th>
                             <th>Aula</th><th>Curso</th><th>Estado</th>
                         </tr>
                     </thead>
@@ -232,7 +234,11 @@ export default function Seccion() {
                                 className={String(r.cod_sec) === String(seleccionadoId) ? 'selected' : ''}
                                 onClick={() => setSeleccionadoId(r.cod_sec)}>
                                 <td>{r.cod_sec}</td>
-                                <td>{r.cupomax_sec}</td>
+                                <td>
+                                    <span className={`cupo ${Number(r.inscritos ?? 0) >= Number(r.cupomax_sec) ? 'lleno' : ''}`}>
+                                        {r.inscritos ?? 0} / {r.cupomax_sec}
+                                    </span>
+                                </td>
                                 <td>{r.edificio_sec}</td>
                                 <td>{r.aula_sec}</td>
                                 <td>{nombreCurso(r.cod_cur)}</td>
