@@ -37,6 +37,7 @@ app.use('/profesor', require('./rutas/profesor'));
 app.use('/seccion', require('./rutas/seccion'));
 app.use('/roles', require('./rutas/roles'));
 app.use('/usuario', require('./rutas/usuario'));
+app.use('/dashboard', require('./rutas/dashboard'));
 
 app.use(noEncontrado);
 app.use(manejarErrores);
