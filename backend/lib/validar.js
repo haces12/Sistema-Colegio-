@@ -42,6 +42,26 @@ function convertir(nombre, regla, crudo) {
       if (!FECHA.test(s) || Number.isNaN(Date.parse(s))) return { error: `${etiqueta} no es una fecha válida (AAAA-MM-DD).` };
       return { valor: s };
     }
+    case 'hora': {
+      // Acepta "8:00", "08:00" o "08:00:00" y guarda "08:00:00"
+      const m = String(v).match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+      if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return { error: `${etiqueta} no es una hora válida (HH:MM).` };
+      return { valor: `${m[1].padStart(2, '0')}:${m[2]}:00` };
+    }
+    case 'lista': {
+      // Varias opciones: acepta ["Lunes","Martes"] o "Lunes,Martes". Guarda "Lunes,Martes" en orden oficial.
+      const originales = (Array.isArray(v) ? v : String(v).split(','))
+        .map(x => String(x).trim()).filter(Boolean);
+      const partes = originales.map(x => x.toLowerCase());
+      const invalidas = originales.filter(p => !regla.valores.some(o => o.toLowerCase() === p.toLowerCase()));
+      if (invalidas.length) return { error: `${etiqueta}: valor no permitido "${invalidas[0]}".` };
+      const elegidas = regla.valores.filter(o => partes.includes(o.toLowerCase()));
+      if (!elegidas.length) {
+        if (regla.requerido) return { error: `${etiqueta} es obligatorio.` };
+        return { valor: null };
+      }
+      return { valor: elegidas.join(',') };
+    }
     case 'opcion': {
       // Acepta mayúsculas/minúsculas distintas y guarda la forma oficial.
       const encontrado = regla.valores.find(o => o.toLowerCase() === String(v).toLowerCase());
