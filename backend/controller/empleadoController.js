@@ -1,61 +1,21 @@
-const controller = {};
+const { crearCrud } = require('../lib/crud');
+const { campoEstado } = require('../lib/validar');
 
-controller.list = (req, res) => {
-    req.getConnection((error,conn) =>{
-        conn.query('select *from empleado',(err,empleado) =>{
-            if(err){
-                res.json(err);
-            }
-            res.json(empleado);
-        });
-
-    });
-
-};
-
-controller.edit = (req, res) => {
-
-    const {id_emp}= req.params;
-   
-    req.getConnection((err,conn) =>{
-        conn.query('select *from empleado where id_emp=?', [id_emp], (err,empleado) => {
-            res.json(empleado[0]);
-
-        });
-
-    });
-
-};
-
-controller.save = (req,res) =>{
-    const data = req.body;
-   req.getConnection((err,conn)=> {
-       conn.query('insert into empleado set?', [data], (err,empleado) => {
-        res.json(empleado);
-       });
-   })
-};
-
-controller.update = (req,res) =>{
-
-    const {id_emp}= req.params;
-    const nuevo_empleado = req.body;
-  
-    req.getConnection((err, conn) => {
-        conn.query('update empleado set ? where id_emp =?', [nuevo_empleado, id_emp], (err,rows) =>{ 
-            res.json({ message: "Registro Actualizado" }); 
-
-        });
-    });
-};
-
-controller.delete = (req,res) =>{
-    const {id_emp}= req.params; 
-  req.getConnection((err,conn) => {
-      conn.query('update empleado set estado = "INACTIVO" where id_emp=?', [id_emp], (err, rows) => {
-        res.json({ message: "Registro Eliminado" }); 
-      });
-  })
-};
-
-module.exports =controller;
+module.exports = crearCrud({
+  tabla: 'empleado',
+  pk: 'id_emp',
+  nombre: 'el empleado',
+  esquema: {
+    pnom_emp: { tipo: 'texto', max: 30, requerido: true, etiqueta: 'Primer nombre' },
+    snom_emp: { tipo: 'texto', max: 30, etiqueta: 'Segundo nombre' },
+    pape_emp: { tipo: 'texto', max: 30, requerido: true, etiqueta: 'Primer apellido' },
+    sape_emp: { tipo: 'texto', max: 30, etiqueta: 'Segundo apellido' },
+    sexo_emp: { tipo: 'opcion', valores: ['M', 'F'], etiqueta: 'Sexo' },
+    tel_emp: { tipo: 'texto', max: 15, formato: 'telefono', etiqueta: 'Teléfono' },
+    cor_emp: { tipo: 'texto', max: 80, formato: 'email', etiqueta: 'Correo' },
+    estado: campoEstado
+  },
+  dependientes: [
+    { tabla: 'profesor', fk: 'id_emp', nombre: 'registro(s) de profesor' }
+  ]
+});

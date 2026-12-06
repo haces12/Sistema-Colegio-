@@ -1,71 +1,47 @@
+require('dotenv').config({ quiet: true });
+
 const express = require('express');
 const morgan = require('morgan');
-const path = require('path');
-const mysql = require('mysql2');
 const cors = require('cors');
-const myConnection = require('express-myconnection');
+
+const { probarConexion } = require('./connection/connection');
+const { verificarToken } = require('./middleware/auth');
+const { noEncontrado, manejarErrores } = require('./middleware/errores');
+
+if (!process.env.JWT_SECRET) {
+    console.error('Falta JWT_SECRET en el archivo .env (copia .env.example como .env).');
+    process.exit(1);
+}
 
 const app = express();
-
-
 app.set('port', process.env.PORT || 3000);
 
-const config = {
-    application: {
-        cors: {
-            server: [
-                {
-                   
-                    origin: "http://localhost:5173",
-                    credentials: true
-                }
-            ]
-        }
-    }
-};
-
-
-app.use(cors(config.application.cors.server));
+app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:5173', credentials: true }));
 app.use(morgan('dev'));
 app.use(express.urlencoded({ extended: false }));
-app.use(express.json()); 
+app.use(express.json());
 
+// Rutas públicas (login) y de sesión
+app.use('/auth', require('./rutas/auth'));
 
-app.use(myConnection(mysql, {
-    host: 'localhost',
-    user: 'root',
-    password: 'S_haces11',
-    database: 'colegio2'
-}, 'single'));
+// A partir de aquí, todas las rutas requieren un token válido
+app.use(verificarToken);
 
+app.use('/estudiante', require('./rutas/estudiante'));
+app.use('/matricula', require('./rutas/matricula'));
+app.use('/curso', require('./rutas/curso'));
+app.use('/aula', require('./rutas/aula'));
+app.use('/clase', require('./rutas/clase'));
+app.use('/empleado', require('./rutas/empleado'));
+app.use('/profesor', require('./rutas/profesor'));
+app.use('/seccion', require('./rutas/seccion'));
+app.use('/roles', require('./rutas/roles'));
+app.use('/usuario', require('./rutas/usuario'));
 
-const aulaRoutes = require('./rutas/aula');
-const claseRoutes = require('./rutas/clase');
-const empleadoRoutes = require('./rutas/empleado');
-const cursoRoutes = require('./rutas/curso');
-const estudianteRoutes = require('./rutas/estudiante');
-const matriculaRoutes = require('./rutas/matricula');
-const videoRoutes = require('./rutas/profesor');
-const seccionRoutes = require('./rutas/seccion');
-const authRoutes = require('./rutas/auth');
-const rolesRoutes = require('./rutas/roles');
-const usuarioRoutes = require('./rutas/usuario');
-
-app.use('/estudiante', estudianteRoutes);
-app.use('/matricula', matriculaRoutes);
-app.use('/curso', cursoRoutes);
-app.use('/aula', aulaRoutes);
-app.use('/clase', claseRoutes);
-app.use('/empleado', empleadoRoutes);
-app.use('/profesor', videoRoutes);
-app.use('/seccion', seccionRoutes);
-app.use('/auth', authRoutes);
-app.use('/roles', rolesRoutes);
-app.use('/usuario', usuarioRoutes);
-
-
-
+app.use(noEncontrado);
+app.use(manejarErrores);
 
 app.listen(app.get('port'), () => {
-    console.log("SERVIDOR CORRIENDO EN EL PUERTO " + app.get('port'));
+    console.log('SERVIDOR CORRIENDO EN EL PUERTO ' + app.get('port'));
+    probarConexion();
 });

@@ -1,20 +1,27 @@
-const mysql = require('mysql');
+const mysql = require('mysql2/promise');
 
-const mysqlConnection = mysql.createConnection({
-  host: 'localhost',
-  user: 'root',
-  password: 'S_haces11',
-  database: 'colegio2',
-  port: '3306'
+// Un solo pool de conexiones para toda la aplicación.
+
+const pool = mysql.createPool({
+  host: process.env.DB_HOST || 'localhost',
+  port: Number(process.env.DB_PORT) || 3306,
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || '',
+  database: process.env.DB_NAME || 'colegio2',
+  waitForConnections: true,
+  connectionLimit: 10,
+  dateStrings: true
 });
 
-mysqlConnection.connect( err => {
-  if(err){
-    console.log('Error en db: ', err);
-    return;
-  }else{
+async function probarConexion() {
+  try {
+    const conn = await pool.getConnection();
+    conn.release();
     console.log('Database ok');
+  } catch (err) {
+    console.error('Error en db:', err.code, '-', err.message);
   }
-});
+}
 
-module.exports = mysqlConnection;
+module.exports = pool;
+module.exports.probarConexion = probarConexion;
