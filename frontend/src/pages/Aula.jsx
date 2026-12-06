@@ -4,6 +4,8 @@ import ExportarBotones from '../components/ExportarBotones.jsx';
 import { apiFetch, puedeEliminar, puedeModificar, normalizarTexto } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
+import useListado from '../hooks/useListado.js';
+import Paginador, { FiltroEstado } from '../components/Paginador.jsx';
 
 const RECURSO = 'aula';
 
@@ -14,35 +16,31 @@ export default function Aula() {
     const mostrarEliminar = puedeEliminar(sesion);
     const mostrarModificar = puedeModificar(sesion, RECURSO);
 
-    const [registros, setRegistros] = useState([]);
+    const lista = useListado('/aula'); // paginación y búsqueda en el servidor
+    const registros = lista.registros;
     const [seleccionadoId, setSeleccionadoId] = useState(null);
     const [modo, setModo] = useState(null);
     const [form, setForm] = useState(VACIO);
     const [msg, setMsg] = useState(null);
     const [mostrarBuscador, setMostrarBuscador] = useState(false);
     const [busqueda, setBusqueda] = useState('');
-    const [filtro, setFiltro] = useState('');
+    const filtro = lista.filtro;
 
     async function consultar() {
         setMsg(null);
         setModo(null);
         try {
-            const data = await apiFetch('/aula');
-            setRegistros(data || []);
+            await lista.recargar();
             setMostrarBuscador(true);
-            setBusqueda('');
-            setFiltro('');
         } catch (err) {
             setMsg({ texto: err.message, tipo: 'error' });
         }
     }
 
-    function buscar() { setFiltro(busqueda); }
-    function limpiarBusqueda() { setBusqueda(''); setFiltro(''); }
+    function buscar() { lista.buscar(busqueda); }
+    function limpiarBusqueda() { setBusqueda(''); lista.buscar(''); }
 
-    const registrosFiltrados = filtro.trim() === ''
-        ? registros
-        : registros.filter(r => normalizarTexto(`${r.num_aula} ${r.edf_aula}`).includes(normalizarTexto(filtro)));
+    const registrosFiltrados = registros; // ya vienen filtrados y paginados del servidor
 
     useEffect(() => { consultar(); }, []);
 
@@ -151,7 +149,7 @@ export default function Aula() {
                     {mostrarModificar && <button className="btn" onClick={abrirModificar}>Modificar</button>}
                     {mostrarEliminar && <button className="btn danger" onClick={eliminar}>Eliminar</button>}
                     <ExportarBotones titulo="Aulas" archivo="aulas" columnas={columnasExportar}
-                                     filas={registrosFiltrados} filtro={filtro} />
+                                     obtenerFilas={lista.obtenerTodos} filtro={filtro} />
                 </div>
 
                 {mostrarBuscador && (
@@ -159,6 +157,7 @@ export default function Aula() {
                         <input type="text" placeholder="Buscar por número o edificio..."
                                value={busqueda} onChange={e => setBusqueda(e.target.value)}
                                onKeyDown={e => e.key === 'Enter' && buscar()} />
+                        <FiltroEstado lista={lista} />
                         <button className="btn secondary" onClick={buscar}>Consultar</button>
                         {filtro && <button className="btn secondary" onClick={limpiarBusqueda}>Limpiar</button>}
                     </div>
@@ -209,6 +208,7 @@ export default function Aula() {
                         ))}
                     </tbody>
                 </table>
+                <Paginador lista={lista} />
                 {registrosFiltrados.length === 0 && (
                     <div className="empty">
                         {filtro ? `Sin resultados para "${filtro}".` : 'No hay aulas para mostrar. Presiona "Consultar".'}

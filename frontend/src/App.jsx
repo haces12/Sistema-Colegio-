@@ -9,6 +9,7 @@ import Profesor from './pages/Profesor.jsx';
 import Curso from './pages/Curso.jsx';
 import Seccion from './pages/Seccion.jsx';
 import Aula from './pages/Aula.jsx';
+import Usuarios from './pages/Usuarios.jsx';
 import Layout from './components/Layout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { useAuth } from './context/AuthContext.jsx';
@@ -61,6 +62,9 @@ export default function App() {
                 } />
                 <Route path="aula" element={
                     <RutaConAcceso ruta="aula"><Aula /></RutaConAcceso>
+                } />
+                <Route path="usuario" element={
+                    <RutaConAcceso ruta="usuario"><Usuarios /></RutaConAcceso>
                 } />
             </Route>
 

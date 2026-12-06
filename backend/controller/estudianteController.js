@@ -5,6 +5,7 @@ module.exports = crearCrud({
   tabla: 'estudiante',
   pk: 'id_est',
   nombre: 'el estudiante',
+  busqueda: "CONCAT_WS(' ', t.id_est, t.pnom_est, t.snom_est, t.pape_est, t.sape_est, t.cor_est, t.tel_est)",
   esquema: {
     pnom_est: { tipo: 'texto', max: 30, requerido: true, etiqueta: 'Primer nombre' },
     snom_est: { tipo: 'texto', max: 30, etiqueta: 'Segundo nombre' },

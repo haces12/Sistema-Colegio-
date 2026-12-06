@@ -5,6 +5,7 @@ module.exports = crearCrud({
   tabla: 'aula',
   pk: 'cod_aula',
   nombre: 'el aula',
+  busqueda: "CONCAT_WS(' ', t.num_aula, t.edf_aula)",
   esquema: {
     num_aula: { tipo: 'texto', max: 20, requerido: true, etiqueta: 'Número de aula' },
     edf_aula: { tipo: 'texto', max: 20, etiqueta: 'Edificio' },

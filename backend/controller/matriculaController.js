@@ -7,6 +7,14 @@ module.exports = crearCrud({
   tabla: 'matricula',
   pk: 'id_mat',
   nombre: 'la matrícula',
+  // Incluye nombres del estudiante y del curso (para buscar por ellos)
+  listaSql: `
+    SELECT m.*, CONCAT_WS(' ', e.pnom_est, e.pape_est) AS estudiante, c.nom_cur
+    FROM matricula m
+    LEFT JOIN estudiante e ON e.id_est = m.id_est
+    LEFT JOIN curso c ON c.cod_cur = m.cod_cur`,
+  busqueda: "CONCAT_WS(' ', t.id_mat, t.estudiante, t.nom_cur, t.cod_sec, t.estado_mat)",
+  orden: 't.id_mat DESC',
   esquema: {
     fecha_mat: { tipo: 'fecha', requerido: true, etiqueta: 'Fecha de matrícula' },
     costo_mat: { tipo: 'decimal', min: 0, etiqueta: 'Costo' },

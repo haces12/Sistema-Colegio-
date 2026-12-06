@@ -29,7 +29,13 @@ module.exports = crearCrud({
   tabla: 'clase',
   pk: 'cod_cl',
   nombre: 'la clase',
-  listaSql: 'SELECT * FROM clase ORDER BY FIELD(estado, \'Activo\', \'Inactivo\'), hora_inicio, cod_cl',
+  // Incluye el nombre del profesor (para buscar por él)
+  listaSql: `
+    SELECT c.*, CONCAT_WS(' ', e.pnom_emp, e.pape_emp) AS profesor
+    FROM clase c
+    LEFT JOIN empleado e ON e.id_emp = c.id_emp`,
+  busqueda: "CONCAT_WS(' ', t.nom_cl, t.profesor, t.cod_sec, t.dias, t.modalidad_cl)",
+  orden: "FIELD(t.estado, 'Activo', 'Inactivo'), t.hora_inicio, t.cod_cl",
   esquema: {
     nom_cl: { tipo: 'texto', max: 60, requerido: true, etiqueta: 'Nombre de la clase' },
     hora_inicio: { tipo: 'hora', requerido: true, etiqueta: 'Hora de inicio' },

@@ -14,6 +14,8 @@ module.exports = crearCrud({
   pk: 'cod_sec',
   pkAuto: false, // el código lo escribe el usuario, ej. "BD-101"
   nombre: 'la sección',
+  busqueda: "CONCAT_WS(' ', t.cod_sec, t.nom_cur, t.edificio_sec, t.aula_sec)",
+  orden: 't.cod_sec',
   // Incluye cuántos estudiantes activos tiene cada sección
   listaSql: `
     SELECT s.*, c.nom_cur,

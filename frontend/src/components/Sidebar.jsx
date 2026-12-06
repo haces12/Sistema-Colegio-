@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
     LayoutDashboard, GraduationCap, BookMarked, CalendarClock, Users, UserCog,
-    BookOpen, LayoutGrid, Building2, PanelLeftClose, PanelLeftOpen, LogOut, CircleUserRound
+    BookOpen, LayoutGrid, Building2, PanelLeftClose, PanelLeftOpen, LogOut, CircleUserRound, KeyRound, ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { tieneAccesoRuta } from '../api.js';
-import logoColegio from '../logo1.png'; 
+import logoColegio from '../logo1.png';
+import CambiarClave from './CambiarClave.jsx';
 
 const ITEMS = [
     { ruta: 'dashboard', to: '/dashboard', label: 'Inicio', icon: LayoutDashboard },
@@ -17,12 +19,14 @@ const ITEMS = [
     { ruta: 'aula', to: '/aula', label: 'Aulas', icon: Building2 },
     { ruta: 'profesor', to: '/profesor', label: 'Profesores', icon: UserCog },
     { ruta: 'empleado', to: '/empleado', label: 'Empleados', icon: Users },
+    { ruta: 'usuario', to: '/usuario', label: 'Usuarios', icon: ShieldCheck },
 ];
 
 export default function Sidebar({ colapsado, onToggle }) {
     const { sesion, logout } = useAuth();
     const nombre = sesion?.user?.usuario || sesion?.user?.cusuario || 'usuario';
     const itemsVisibles = ITEMS.filter(item => tieneAccesoRuta(sesion, item.ruta));
+    const [cambiandoClave, setCambiandoClave] = useState(false);
 
     return (
         <aside className={`sidebar ${colapsado ? 'colapsado' : ''}`}>
@@ -64,11 +68,16 @@ export default function Sidebar({ colapsado, onToggle }) {
                      <CircleUserRound size={28} strokeWidth={1.6} className="sidebar-avatar" />
                     {!colapsado && <span className="sidebar-user">{nombre}</span>}
                 </div>
+                <button className="sidebar-link" onClick={() => setCambiandoClave(true)} title="Cambiar mi contraseña">
+                    <KeyRound size={19} />
+                    {!colapsado && <span>Cambiar contraseña</span>}
+                </button>
                 <button className="sidebar-link salir" onClick={logout} title="Cerrar sesión">
                     <LogOut size={19} />
                     {!colapsado && <span>Cerrar sesión</span>}
                 </button>
             </div>
+            <CambiarClave abierto={cambiandoClave} onClose={() => setCambiandoClave(false)} />
         </aside>
     );
 }

@@ -51,6 +51,24 @@ router.post('/logout', verificarToken, async (req, res) => {
   res.json({ message: 'Sesión cerrada.' });
 });
 
+// Cualquier usuario puede cambiar su propia contraseña
+router.post('/cambiar-clave', verificarToken, async (req, res) => {
+  const actual = String(req.body?.actual || '');
+  const nueva = String(req.body?.nueva || '');
+  if (!actual || !nueva) throw new HttpError(400, 'Escribe tu contraseña actual y la nueva.');
+  if (nueva.length < 6) throw new HttpError(400, 'La nueva contraseña debe tener al menos 6 caracteres.');
+  if (nueva.length > 72) throw new HttpError(400, 'La nueva contraseña es demasiado larga.');
+  if (nueva === actual) throw new HttpError(400, 'La nueva contraseña debe ser diferente a la actual.');
+
+  const [filas] = await db.query('SELECT clave FROM usuarios WHERE cusuario = ?', [req.user.cusuario]);
+  const guardada = filas[0]?.clave;
+  const correcta = esHash(guardada) ? await bcrypt.compare(actual, guardada) : actual === guardada;
+  if (!correcta) throw new HttpError(400, 'La contraseña actual no es correcta.');
+
+  await db.query('UPDATE usuarios SET clave = ? WHERE cusuario = ?', [await bcrypt.hash(nueva, 10), req.user.cusuario]);
+  res.json({ message: 'Tu contraseña se cambió correctamente.' });
+});
+
 router.get('/me', verificarToken, (req, res) => {
   res.json({ user: req.user });
 });

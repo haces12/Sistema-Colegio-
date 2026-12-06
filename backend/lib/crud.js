@@ -15,6 +15,8 @@ const mayuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
  *   dependientes: [{ tabla, fk, nombre }]           // hijos que impiden la baja
  *   unicoActivo: { campos: [...], mensaje }         // no repetir entre registros activos
  *   listaSql                                        // SELECT personalizado (opcional)
+ *   busqueda: "CONCAT_WS(' ', t.campo1, t.campo2)"  // texto donde se busca (?buscar=)
+ *   orden: 't.campo'                                // orden del listado (por defecto la llave)
  *   validarExtra: async ({ datos, actual, final, id }) // reglas propias de la tabla;
  *                 puede completar campos en `datos` (ej. derivar el curso de la sección)
  * }
@@ -22,7 +24,8 @@ const mayuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
 function crearCrud(config) {
   const {
     tabla, pk, pkAuto = true, nombre, esquema,
-    referencias = {}, dependientes = [], unicoActivo, listaSql, validarExtra
+    referencias = {}, dependientes = [], unicoActivo, listaSql, validarExtra,
+    busqueda, orden
   } = config;
 
   async function buscar(id) {
@@ -76,9 +79,46 @@ function crearCrud(config) {
   }
 
   return {
+    /*
+     * GET /recurso
+     *   ?buscar=texto     filtra (cada palabra debe aparecer)
+     *   ?estado=Activo    filtra por estado
+     *   ?pagina=1&limite=10  -> responde { datos, total, pagina, limite, paginas }
+     * Sin "pagina" responde el arreglo completo (lo usan las listas de los formularios).
+     */
     list: async (req, res) => {
-      const [filas] = await db.query(listaSql || `SELECT * FROM ?? ORDER BY ??`, listaSql ? [] : [tabla, pk]);
-      res.json(filas);
+      const base = listaSql || `SELECT * FROM \`${tabla}\``;
+      const where = [];
+      const params = [];
+
+      const estado = String(req.query.estado || '');
+      if (['Activo', 'Inactivo'].includes(estado)) { where.push('t.estado = ?'); params.push(estado); }
+
+      const terminos = String(req.query.buscar || '').trim().split(/\s+/).filter(Boolean).slice(0, 6);
+      if (busqueda) {
+        for (const termino of terminos) {
+          where.push(`${busqueda} LIKE ?`);
+          params.push(`%${termino.replace(/[\\%_]/g, '\\$&')}%`);
+        }
+      }
+
+      const sqlWhere = where.length ? `WHERE ${where.join(' AND ')}` : '';
+      const sqlOrden = `ORDER BY ${orden || `t.\`${pk}\``}`;
+
+      if (req.query.pagina === undefined) {
+        const [filas] = await db.query(`SELECT * FROM (${base}) AS t ${sqlWhere} ${sqlOrden}`, params);
+        return res.json(filas);
+      }
+
+      const limite = Math.min(Math.max(parseInt(req.query.limite, 10) || 10, 1), 100);
+      const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM (${base}) AS t ${sqlWhere}`, params);
+      const paginas = Math.max(Math.ceil(Number(total) / limite), 1);
+      const pagina = Math.min(Math.max(parseInt(req.query.pagina, 10) || 1, 1), paginas);
+      const [datos] = await db.query(
+        `SELECT * FROM (${base}) AS t ${sqlWhere} ${sqlOrden} LIMIT ? OFFSET ?`,
+        [...params, limite, (pagina - 1) * limite]
+      );
+      res.json({ datos, total: Number(total), pagina, limite, paginas });
     },
 
     edit: async (req, res) => {
