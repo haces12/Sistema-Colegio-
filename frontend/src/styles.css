@@ -164,6 +164,12 @@ h1,h2,h3{
 }
 
 .sidebar{
+  /* Fijo al hacer scroll: siempre visible a la izquierda */
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  align-self: flex-start;
   width: var(--sidebar-w);
   background: var(--glass-dark-strong);
   backdrop-filter: blur(var(--glass-blur));
@@ -499,9 +505,9 @@ tbody tr.selected td{ color: #fff; }
     padding: 12px 15px;
 }
 
-.sidebar-profile i{
-    font-size: 28px;
+.sidebar-avatar{
     color: #9ca3af;
+    flex-shrink: 0;
 }
 
 .sidebar-user{

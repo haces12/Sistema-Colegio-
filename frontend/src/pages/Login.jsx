@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { API_BASE, leerMensajeError } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import logoImg from '../logo1.png';
@@ -100,7 +101,7 @@ export default function Login() {
                                 color: '#ccc'
                             }}
                         >
-                       <i className={verClave ? "bi bi-eye-fill" : "bi bi-eye-slash-fill"}></i>
+                       {verClave ? <Eye size={18} /> : <EyeOff size={18} />}
                         </button>
                     </label>
                 </div>
