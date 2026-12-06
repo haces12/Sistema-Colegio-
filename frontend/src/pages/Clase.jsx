@@ -4,6 +4,8 @@ import ExportarBotones from '../components/ExportarBotones.jsx';
 import { apiFetch, puedeEliminar, puedeModificar, normalizarTexto } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
+import useListado from '../hooks/useListado.js';
+import Paginador, { FiltroEstado } from '../components/Paginador.jsx';
 import { DIAS, hhmm, parseDias, formatDias, formatHorario } from '../utils/horario.js';
 
 const RECURSO = 'clase';
@@ -20,7 +22,8 @@ export default function Clase() {
     const mostrarEliminar = puedeEliminar(sesion);
     const mostrarModificar = puedeModificar(sesion, RECURSO);
 
-    const [registros, setRegistros] = useState([]);
+    const lista = useListado('/clase'); // paginación y búsqueda en el servidor
+    const registros = lista.registros;
     const [secciones, setSecciones] = useState([]);
     const [profesores, setProfesores] = useState([]);
     const [aulas, setAulas] = useState([]);
@@ -30,7 +33,7 @@ export default function Clase() {
     const [msg, setMsg] = useState(null);
     const [mostrarBuscador, setMostrarBuscador] = useState(false);
     const [busqueda, setBusqueda] = useState('');
-    const [filtro, setFiltro] = useState('');
+    const filtro = lista.filtro;
 
     function nombreSeccion(id) {
         const s = secciones.find(x => String(x.cod_sec) === String(id));
@@ -62,22 +65,17 @@ export default function Clase() {
         setModo(null);
         try {
             if (!secciones.length || !profesores.length || !aulas.length) await cargarListasApoyo();
-            const data = await apiFetch('/clase');
-            setRegistros(data || []);
+            await lista.recargar();
             setMostrarBuscador(true);
-            setBusqueda('');
-            setFiltro('');
         } catch (err) {
             setMsg({ texto: err.message, tipo: 'error' });
         }
     }
 
-    function buscar() { setFiltro(busqueda); }
-    function limpiarBusqueda() { setBusqueda(''); setFiltro(''); }
+    function buscar() { lista.buscar(busqueda); }
+    function limpiarBusqueda() { setBusqueda(''); lista.buscar(''); }
 
-    const registrosFiltrados = filtro.trim() === ''
-        ? registros
-        : registros.filter(r => normalizarTexto(`${r.nom_cl} ${nombreProfesor(r.id_emp)} ${nombreSeccion(r.cod_sec)}`).includes(normalizarTexto(filtro)));
+    const registrosFiltrados = registros; // ya vienen filtrados y paginados del servidor
 
     useEffect(() => { consultar(); }, []);
 
@@ -215,7 +213,7 @@ export default function Clase() {
                     {mostrarModificar && <button className="btn" onClick={abrirModificar}>Modificar</button>}
                     {mostrarEliminar && <button className="btn danger" onClick={eliminar}>Eliminar</button>}
                     <ExportarBotones titulo="Clases" archivo="clases" columnas={columnasExportar}
-                                     filas={registrosFiltrados} filtro={filtro} />
+                                     obtenerFilas={lista.obtenerTodos} filtro={filtro} />
                 </div>
 
                 {mostrarBuscador && (
@@ -223,6 +221,7 @@ export default function Clase() {
                         <input type="text" placeholder="Buscar por nombre, profesor o sección..."
                                value={busqueda} onChange={e => setBusqueda(e.target.value)}
                                onKeyDown={e => e.key === 'Enter' && buscar()} />
+                        <FiltroEstado lista={lista} />
                         <button className="btn secondary" onClick={buscar}>Consultar</button>
                         {filtro && <button className="btn secondary" onClick={limpiarBusqueda}>Limpiar</button>}
                     </div>
@@ -314,6 +313,7 @@ export default function Clase() {
                         ))}
                     </tbody>
                 </table>
+                <Paginador lista={lista} />
                 {registrosFiltrados.length === 0 && (
                     <div className="empty">
                         {filtro ? `Sin resultados para "${filtro}".` : 'No hay clases para mostrar. Presiona "Consultar".'}

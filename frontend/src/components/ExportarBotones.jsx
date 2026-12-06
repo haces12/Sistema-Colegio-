@@ -4,24 +4,26 @@ import { FileSpreadsheet, FileText } from 'lucide-react';
 import { exportarExcel, exportarPDF } from '../utils/exportar.js';
 
 /**
- * Botones "Excel" y "PDF" para exportar lo que se ve en la tabla
- * (respeta la búsqueda/filtro aplicado).
+ * Botones "Excel" y "PDF".
+ * - obtenerFilas: función async que trae TODAS las filas del filtro actual (no solo la página visible).
+ * - filas: alternativa con las filas ya cargadas.
  */
-export default function ExportarBotones({ titulo, archivo, columnas, filas, filtro }) {
+export default function ExportarBotones({ titulo, archivo, columnas, filas, obtenerFilas, filtro }) {
     const [generando, setGenerando] = useState(null);
 
     async function exportar(tipo) {
-        if (!filas || filas.length === 0) {
-            CoolAlert.show({
-                icon: 'info', title: 'Nada que exportar',
-                text: 'Primero consulta los registros para que aparezcan en la tabla.',
-                confirmButtonText: 'Aceptar', showCancelButton: false
-            });
-            return;
-        }
         setGenerando(tipo);
         try {
-            const opciones = { titulo, archivo, columnas, filas, filtro };
+            const datos = obtenerFilas ? await obtenerFilas() : (filas || []);
+            if (!datos.length) {
+                CoolAlert.show({
+                    icon: 'info', title: 'Nada que exportar',
+                    text: 'No hay registros con el filtro actual.',
+                    confirmButtonText: 'Aceptar', showCancelButton: false
+                });
+                return;
+            }
+            const opciones = { titulo, archivo, columnas, filas: datos, filtro };
             if (tipo === 'excel') await exportarExcel(opciones);
             else await exportarPDF(opciones);
         } catch (err) {

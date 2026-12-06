@@ -4,6 +4,8 @@ import ExportarBotones from '../components/ExportarBotones.jsx';
 import { apiFetch, puedeEliminar, puedeModificar, normalizarTexto } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
+import useListado from '../hooks/useListado.js';
+import Paginador, { FiltroEstado } from '../components/Paginador.jsx';
 
 const RECURSO = 'seccion';
 
@@ -17,7 +19,8 @@ export default function Seccion() {
     const mostrarEliminar = puedeEliminar(sesion);
     const mostrarModificar = puedeModificar(sesion, RECURSO);
 
-    const [registros, setRegistros] = useState([]);
+    const lista = useListado('/seccion'); // paginación y búsqueda en el servidor
+    const registros = lista.registros;
     const [cursos, setCursos] = useState([]);
     const [seleccionadoId, setSeleccionadoId] = useState(null);
     const [modo, setModo] = useState(null);
@@ -25,7 +28,7 @@ export default function Seccion() {
     const [msg, setMsg] = useState(null);
     const [mostrarBuscador, setMostrarBuscador] = useState(false);
     const [busqueda, setBusqueda] = useState('');
-    const [filtro, setFiltro] = useState('');
+    const filtro = lista.filtro;
 
     function nombreCurso(id) {
         const c = cursos.find(x => String(x.cod_cur) === String(id));
@@ -43,22 +46,17 @@ export default function Seccion() {
         setModo(null);
         try {
             if (!cursos.length) await cargarCursos();
-            const data = await apiFetch('/seccion');
-            setRegistros(data || []);
+            await lista.recargar();
             setMostrarBuscador(true);
-            setBusqueda('');
-            setFiltro('');
         } catch (err) {
             setMsg({ texto: err.message, tipo: 'error' });
         }
     }
 
-    function buscar() { setFiltro(busqueda); }
-    function limpiarBusqueda() { setBusqueda(''); setFiltro(''); }
+    function buscar() { lista.buscar(busqueda); }
+    function limpiarBusqueda() { setBusqueda(''); lista.buscar(''); }
 
-    const registrosFiltrados = filtro.trim() === ''
-        ? registros
-        : registros.filter(r => normalizarTexto(`${r.cod_sec} ${nombreCurso(r.cod_cur)}`).includes(normalizarTexto(filtro)));
+    const registrosFiltrados = registros; // ya vienen filtrados y paginados del servidor
 
     useEffect(() => { consultar(); }, []);
 
@@ -175,14 +173,15 @@ export default function Seccion() {
                     {mostrarModificar && <button className="btn" onClick={abrirModificar}>Modificar</button>}
                     {mostrarEliminar && <button className="btn danger" onClick={eliminar}>Eliminar</button>}
                     <ExportarBotones titulo="Secciones" archivo="secciones" columnas={columnasExportar}
-                                     filas={registrosFiltrados} filtro={filtro} />
+                                     obtenerFilas={lista.obtenerTodos} filtro={filtro} />
                 </div>
 
                 {mostrarBuscador && (
                     <div className="search-bar">
-                        <input type="text" placeholder="Buscar por código o curso..."
+                        <input type="text" placeholder="Buscar por código, curso o edificio..."
                                value={busqueda} onChange={e => setBusqueda(e.target.value)}
                                onKeyDown={e => e.key === 'Enter' && buscar()} />
+                        <FiltroEstado lista={lista} />
                         <button className="btn secondary" onClick={buscar}>Consultar</button>
                         {filtro && <button className="btn secondary" onClick={limpiarBusqueda}>Limpiar</button>}
                     </div>
@@ -247,6 +246,7 @@ export default function Seccion() {
                         ))}
                     </tbody>
                 </table>
+                <Paginador lista={lista} />
                 {registrosFiltrados.length === 0 && (
                     <div className="empty">
                         {filtro ? `Sin resultados para "${filtro}".` : 'No hay secciones para mostrar. Presiona "Consultar".'}

@@ -4,6 +4,8 @@ import ExportarBotones from '../components/ExportarBotones.jsx';
 import { apiFetch, puedeCrear, puedeEliminar, puedeModificar, normalizarTexto } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
+import useListado from '../hooks/useListado.js';
+import Paginador, { FiltroEstado } from '../components/Paginador.jsx';
 
 const RECURSO = 'profesor';
 
@@ -15,7 +17,8 @@ export default function Profesor() {
     const mostrarEliminar = puedeEliminar(sesion, RECURSO);
     const mostrarModificar = puedeModificar(sesion, RECURSO);
 
-    const [registros, setRegistros] = useState([]);
+    const lista = useListado('/profesor'); // paginación y búsqueda en el servidor
+    const registros = lista.registros;
     const [empleados, setEmpleados] = useState([]);
     const [seleccionadoId, setSeleccionadoId] = useState(null);
     const [modo, setModo] = useState(null);
@@ -23,7 +26,7 @@ export default function Profesor() {
     const [msg, setMsg] = useState(null);
     const [mostrarBuscador, setMostrarBuscador] = useState(false);
     const [busqueda, setBusqueda] = useState('');
-    const [filtro, setFiltro] = useState('');
+    const filtro = lista.filtro;
 
     function nombreEmpleado(id) {
         const e = empleados.find(x => String(x.id_emp) === String(id));
@@ -41,22 +44,17 @@ export default function Profesor() {
         setModo(null);
         try {
             if (!empleados.length) await cargarEmpleados();
-            const data = await apiFetch('/profesor');
-            setRegistros(data || []);
+            await lista.recargar();
             setMostrarBuscador(true);
-            setBusqueda('');
-            setFiltro('');
         } catch (err) {
             setMsg({ texto: err.message, tipo: 'error' });
         }
     }
 
-    function buscar() { setFiltro(busqueda); }
-    function limpiarBusqueda() { setBusqueda(''); setFiltro(''); }
+    function buscar() { lista.buscar(busqueda); }
+    function limpiarBusqueda() { setBusqueda(''); lista.buscar(''); }
 
-    const registrosFiltrados = filtro.trim() === ''
-        ? registros
-        : registros.filter(r => normalizarTexto(`${nombreEmpleado(r.id_emp)} ${r.especialidad_pr}`).includes(normalizarTexto(filtro)));
+    const registrosFiltrados = registros; // ya vienen filtrados y paginados del servidor
 
     useEffect(() => { consultar(); }, []);
 
@@ -172,7 +170,7 @@ export default function Profesor() {
                     {mostrarModificar && <button className="btn" onClick={abrirModificar}>Modificar</button>}
                     {mostrarEliminar && <button className="btn danger" onClick={eliminar}>Eliminar</button>}
                     <ExportarBotones titulo="Profesores" archivo="profesores" columnas={columnasExportar}
-                                     filas={registrosFiltrados} filtro={filtro} />
+                                     obtenerFilas={lista.obtenerTodos} filtro={filtro} />
                 </div>
 
                 {mostrarBuscador && (
@@ -180,6 +178,7 @@ export default function Profesor() {
                         <input type="text" placeholder="Buscar por nombre o especialidad..."
                                value={busqueda} onChange={e => setBusqueda(e.target.value)}
                                onKeyDown={e => e.key === 'Enter' && buscar()} />
+                        <FiltroEstado lista={lista} />
                         <button className="btn secondary" onClick={buscar}>Consultar</button>
                         {filtro && <button className="btn secondary" onClick={limpiarBusqueda}>Limpiar</button>}
                     </div>
@@ -236,6 +235,7 @@ export default function Profesor() {
                         ))}
                     </tbody>
                 </table>
+                <Paginador lista={lista} />
                 {registrosFiltrados.length === 0 && (
                     <div className="empty">
                         {filtro ? `Sin resultados para "${filtro}".` : 'No hay profesores para mostrar. Presiona "Consultar".'}
