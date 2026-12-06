@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Sistema de Gestión Escolar - base de datos colegio2 (instalación nueva)
 -- Uso:  mysql -u root -p < Colegio2.sql
--- Si ya tienes la base creada, usa migracion_v2.sql en su lugar.
+-- Si ya tienes la base creada, usa migracion_v2.sql y luego migracion_v3.sql.
 -- =====================================================================
 CREATE DATABASE colegio2 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE colegio2;
@@ -54,7 +54,7 @@ CREATE TABLE curso(
 
 CREATE TABLE seccion(
     cod_sec      VARCHAR(15) PRIMARY KEY,
-    cupomax_sec  INT,
+    cupomax_sec  INT NOT NULL,
     edificio_sec VARCHAR(30),
     aula_sec     VARCHAR(20),
     cod_cur      INT NOT NULL,
@@ -68,10 +68,12 @@ CREATE TABLE matricula(
     costo_mat  DECIMAL(10,2),
     estado_mat VARCHAR(20) NOT NULL DEFAULT 'Pendiente',
     id_est     INT NOT NULL,
-    cod_cur    INT NOT NULL,
+    cod_cur    INT NOT NULL,                  -- se toma de la sección
+    cod_sec    VARCHAR(15) NOT NULL,
     estado ENUM('Activo','Inactivo') NOT NULL DEFAULT 'Activo',
     CONSTRAINT fk_matricula_estudiante FOREIGN KEY (id_est) REFERENCES estudiante(id_est),
-    CONSTRAINT fk_matricula_curso FOREIGN KEY (cod_cur) REFERENCES curso(cod_cur)
+    CONSTRAINT fk_matricula_curso FOREIGN KEY (cod_cur) REFERENCES curso(cod_cur),
+    CONSTRAINT fk_matricula_seccion FOREIGN KEY (cod_sec) REFERENCES seccion(cod_sec)
 );
 
 CREATE TABLE aula(
@@ -86,8 +88,9 @@ CREATE TABLE aula(
 CREATE TABLE clase(
     cod_cl       INT AUTO_INCREMENT PRIMARY KEY,
     nom_cl       VARCHAR(60) NOT NULL,
-    horario_cl   VARCHAR(40),
-    dias_cl      VARCHAR(40),
+    hora_inicio  TIME NOT NULL,
+    hora_fin     TIME NOT NULL,
+    dias         SET('Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo') NOT NULL,
     modalidad_cl VARCHAR(30),
     cod_sec      VARCHAR(15) NOT NULL,
     id_emp       INT NOT NULL,
@@ -175,10 +178,10 @@ VALUES
 -- MATRICULA
 -- ==========================
 INSERT INTO matricula
-(fecha_mat, costo_mat, estado_mat, id_est, cod_cur, estado)
+(fecha_mat, costo_mat, estado_mat, id_est, cod_cur, cod_sec, estado)
 VALUES
-('2026-07-31', 2500.00, 'Pagada', 1, 1, 'Activo'),
-('2026-07-31', 2800.00, 'Pendiente', 2, 2, 'Activo');
+('2026-07-31', 2500.00, 'Pagada', 1, 1, 'BD-101', 'Activo'),
+('2026-07-31', 2800.00, 'Pendiente', 2, 2, 'PR-102', 'Activo');
 
 -- ==========================
 -- AULA
@@ -193,7 +196,7 @@ VALUES
 -- CLASE
 -- ==========================
 INSERT INTO clase
-(nom_cl, horario_cl, dias_cl, modalidad_cl, cod_sec, id_emp, cod_aula, estado)
+(nom_cl, hora_inicio, hora_fin, dias, modalidad_cl, cod_sec, id_emp, cod_aula, estado)
 VALUES
-('Base de Datos - Grupo A', '08:00-10:00', 'Lunes y Miércoles', 'Presencial', 'BD-101', 1, 1, 'Activo'),
-('Programación I - Grupo A', '10:00-12:00', 'Martes y Jueves', 'Presencial', 'PR-102', 2, 2, 'Activo');
+('Base de Datos - Grupo A', '08:00', '10:00', 'Lunes,Miércoles', 'Presencial', 'BD-101', 1, 1, 'Activo'),
+('Programación I - Grupo A', '10:00', '12:00', 'Martes,Jueves', 'Presencial', 'PR-102', 2, 2, 'Activo');

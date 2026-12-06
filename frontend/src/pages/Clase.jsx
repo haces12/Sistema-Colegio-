@@ -4,11 +4,14 @@ import ExportarBotones from '../components/ExportarBotones.jsx';
 import { apiFetch, puedeEliminar, puedeModificar, normalizarTexto } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
+import { DIAS, hhmm, parseDias, formatDias, formatHorario } from '../utils/horario.js';
 
 const RECURSO = 'clase';
 
+const esActivo = x => x.estado === 'Activo';
+
 const VACIO = {
-    nom_cl: '', horario_cl: '', dias_cl: '', modalidad_cl: 'Presencial',
+    nom_cl: '', hora_inicio: '', hora_fin: '', dias: [], modalidad_cl: 'Presencial',
     cod_sec: '', id_emp: '', cod_aula: '', estado: 'Activo'
 };
 
@@ -89,9 +92,9 @@ export default function Clase() {
             setSeleccionadoId(null);
             setForm({
                 ...VACIO,
-                cod_sec: sec[0]?.cod_sec || '',
-                id_emp: prof[0]?.id_emp || '',
-                cod_aula: aul[0]?.cod_aula || ''
+                cod_sec: sec.find(esActivo)?.cod_sec || '',
+                id_emp: prof.find(esActivo)?.id_emp || '',
+                cod_aula: aul.find(esActivo)?.cod_aula || ''
             });
             setModo('insertar');
         } catch (err) {
@@ -109,7 +112,7 @@ export default function Clase() {
         const r = registros.find(x => String(x.cod_cl) === String(seleccionadoId));
         if (!r) return;
         setForm({
-            nom_cl: r.nom_cl || '', horario_cl: r.horario_cl || '', dias_cl: r.dias_cl || '',
+            nom_cl: r.nom_cl || '', hora_inicio: hhmm(r.hora_inicio), hora_fin: hhmm(r.hora_fin), dias: parseDias(r.dias),
             modalidad_cl: r.modalidad_cl || 'Presencial', cod_sec: r.cod_sec || '',
             id_emp: r.id_emp || '', cod_aula: r.cod_aula || '', estado: r.estado || 'Activo'
         });
@@ -144,9 +147,20 @@ export default function Clase() {
         }
     }
 
+    function alternarDia(dia) {
+        setForm(f => ({
+            ...f,
+            dias: f.dias.includes(dia) ? f.dias.filter(d => d !== dia) : [...f.dias, dia]
+        }));
+    }
+
     async function guardar(e) {
         e.preventDefault();
         setMsg(null);
+        if (!form.dias.length) {
+            CoolAlert.show({ icon: 'warning', title: 'Faltan los días', text: 'Marca al menos un día para la clase.', confirmButtonText: 'Aceptar', showCancelButton: false });
+            return;
+        }
         try {
             if (modo === 'insertar') {
                 await apiFetch('/clase', { method: 'POST', body: JSON.stringify(form) });
@@ -177,8 +191,8 @@ export default function Clase() {
     const columnasExportar = [
         { titulo: 'ID', valor: r => r.cod_cl },
         { titulo: 'Nombre', valor: r => r.nom_cl },
-        { titulo: 'Horario', valor: r => r.horario_cl },
-        { titulo: 'Días', valor: r => r.dias_cl },
+        { titulo: 'Horario', valor: r => formatHorario(r) },
+        { titulo: 'Días', valor: r => formatDias(r) },
         { titulo: 'Modalidad', valor: r => r.modalidad_cl },
         { titulo: 'Sección', valor: r => nombreSeccion(r.cod_sec) },
         { titulo: 'Profesor', valor: r => nombreProfesor(r.id_emp) },
@@ -219,8 +233,18 @@ export default function Clase() {
                     <form onSubmit={guardar}>
                             <div className="form-grid">
                                 <label>Nombre<input type="text" required {...campo('nom_cl')} /></label>
-                                <label>Horario<input type="text" placeholder="08:00-10:00" required {...campo('horario_cl')} /></label>
-                                <label>Días<input type="text" placeholder="Lunes y Miércoles" required {...campo('dias_cl')} /></label>
+                                <label>Hora de inicio<input type="time" required {...campo('hora_inicio')} /></label>
+                                <label>Hora de fin<input type="time" required {...campo('hora_fin')} /></label>
+                                <fieldset className="dias-semana">
+                                    <legend>Días</legend>
+                                    {DIAS.map(d => (
+                                        <label key={d} className={form.dias.includes(d) ? 'marcado' : ''}>
+                                            <input type="checkbox" checked={form.dias.includes(d)}
+                                                   onChange={() => alternarDia(d)} />
+                                            {d.slice(0, 3)}
+                                        </label>
+                                    ))}
+                                </fieldset>
                                 <label>Modalidad
                                     <select {...campo('modalidad_cl')}>
                                         <option value="Presencial">Presencial</option>
@@ -230,21 +254,22 @@ export default function Clase() {
                                 </label>
                                 <label>Sección
                                     <select {...campo('cod_sec')} required>
-                                        {secciones.map(s => (
+                                        {secciones.filter(x => esActivo(x) || x.cod_sec === form.cod_sec).map(s => (
                                             <option key={s.cod_sec} value={s.cod_sec}>{s.cod_sec}</option>
                                         ))}
                                     </select>
                                 </label>
                                 <label>Profesor
                                     <select {...campo('id_emp')} required>
-                                        {profesores.map(p => (
+                                        {profesores.filter(x => esActivo(x) || String(x.id_emp) === String(form.id_emp)).map(p => (
                                             <option key={p.id_emp} value={p.id_emp}>{nombreProfesor(p.id_emp)}</option>
                                         ))}
                                     </select>
                                 </label>
                                 <label>Aula
-                                    <select {...campo('cod_aula')} required>
-                                        {aulas.map(a => (
+                                    <select {...campo('cod_aula')}>
+                                        <option value="">— Sin aula (virtual) —</option>
+                                        {aulas.filter(x => esActivo(x) || String(x.cod_aula) === String(form.cod_aula)).map(a => (
                                             <option key={a.cod_aula} value={a.cod_aula}>{nombreAula(a.cod_aula)}</option>
                                         ))}
                                     </select>
@@ -278,12 +303,12 @@ export default function Clase() {
                                 onClick={() => setSeleccionadoId(r.cod_cl)}>
                                 <td>{r.cod_cl}</td>
                                 <td>{r.nom_cl}</td>
-                                <td>{r.horario_cl}</td>
-                                <td>{r.dias_cl}</td>
+                                <td>{formatHorario(r)}</td>
+                                <td>{formatDias(r)}</td>
                                 <td>{r.modalidad_cl}</td>
                                 <td>{nombreSeccion(r.cod_sec)}</td>
                                 <td>{nombreProfesor(r.id_emp)}</td>
-                                <td>{nombreAula(r.cod_aula)}</td>
+                                <td>{r.cod_aula ? nombreAula(r.cod_aula) : '—'}</td>
                                 <td><span className={`estado-pill ${(r.estado||'').toLowerCase()==='activo'?'activo':'inactivo'}`}>{r.estado}</span></td>
                             </tr>
                         ))}

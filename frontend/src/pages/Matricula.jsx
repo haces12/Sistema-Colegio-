@@ -7,10 +7,13 @@ import Modal from '../components/Modal.jsx';
 
 const RECURSO = 'matricula';
 
+const esActivo = x => x.estado === 'Activo';
+const llena = s => Number(s.inscritos ?? 0) >= Number(s.cupomax_sec);
+
 function hoy() { return new Date().toISOString().slice(0, 10); }
 
 const VACIO = {
-    id_est: '', cod_cur: '', fecha_mat: hoy(),
+    id_est: '', cod_cur: '', cod_sec: '', fecha_mat: hoy(),
     costo_mat: '', estado_mat: 'Pendiente', estado: 'Activo'
 };
 
@@ -23,6 +26,7 @@ export default function Matricula() {
     const [registros, setRegistros] = useState([]);
     const [estudiantes, setEstudiantes] = useState([]);
     const [cursos, setCursos] = useState([]);
+    const [secciones, setSecciones] = useState([]);
     const [seleccionadoId, setSeleccionadoId] = useState(null);
     const [modo, setModo] = useState(null);
     const [form, setForm] = useState(VACIO);
@@ -41,17 +45,34 @@ export default function Matricula() {
     }
 
     async function cargarListasApoyo() {
-        const [est, cur] = await Promise.all([apiFetch('/estudiante'), apiFetch('/curso')]);
+        const [est, cur, sec] = await Promise.all([apiFetch('/estudiante'), apiFetch('/curso'), apiFetch('/seccion')]);
         setEstudiantes(est || []);
         setCursos(cur || []);
-        return { est: est || [], cur: cur || [] };
+        setSecciones(sec || []);
+        return { est: est || [], cur: cur || [], sec: sec || [] };
+    }
+
+    // Primera sección activa con cupo disponible del curso indicado
+    function primeraSeccionLibre(listaSecciones, codCur) {
+        const delCurso = listaSecciones.filter(s => String(s.cod_cur) === String(codCur) && esActivo(s));
+        return (delCurso.find(s => !llena(s)) || delCurso[0])?.cod_sec || '';
+    }
+
+    function textoSeccion(s) {
+        const lugar = [s.edificio_sec, s.aula_sec].filter(Boolean).join(' ');
+        const libres = Math.max(Number(s.cupomax_sec) - Number(s.inscritos ?? 0), 0);
+        return `${s.cod_sec}${lugar ? ` — ${lugar}` : ''} (${s.inscritos ?? 0}/${s.cupomax_sec}, ${libres ? `${libres} libre(s)` : 'llena'})`;
+    }
+
+    function cambiarCurso(codCur) {
+        setForm(f => ({ ...f, cod_cur: codCur, cod_sec: primeraSeccionLibre(secciones, codCur) }));
     }
 
     async function consultar() {
         setMsg(null);
         setModo(null);
         try {
-            if (!estudiantes.length || !cursos.length) await cargarListasApoyo();
+            await cargarListasApoyo(); // se recarga siempre para ver el cupo actualizado
             const data = await apiFetch('/matricula');
             setRegistros(data || []);
             setMostrarBuscador(true);
@@ -67,7 +88,7 @@ export default function Matricula() {
 
     const registrosFiltrados = filtro.trim() === ''
         ? registros
-        : registros.filter(r => normalizarTexto(`${nombreEstudiante(r.id_est)} ${nombreCurso(r.cod_cur)}`).includes(normalizarTexto(filtro)));
+        : registros.filter(r => normalizarTexto(`${nombreEstudiante(r.id_est)} ${nombreCurso(r.cod_cur)} ${r.cod_sec || ''}`).includes(normalizarTexto(filtro)));
 
     useEffect(() => { consultar(); }, []);
 
@@ -75,13 +96,16 @@ export default function Matricula() {
         setMsg(null);
         if (!mostrarIngresar) return;
         try {
-            let list = estudiantes, curl = cursos;
-            if (!estudiantes.length || !cursos.length) {
-                const r = await cargarListasApoyo();
-                list = r.est; curl = r.cur;
-            }
+            const r = await cargarListasApoyo();
+            const curso = r.cur.find(esActivo);
             setSeleccionadoId(null);
-            setForm({ ...VACIO, id_est: list[0]?.id_est || '', cod_cur: curl[0]?.cod_cur || '', fecha_mat: hoy() });
+            setForm({
+                ...VACIO,
+                id_est: r.est.find(esActivo)?.id_est || '',
+                cod_cur: curso?.cod_cur || '',
+                cod_sec: curso ? primeraSeccionLibre(r.sec, curso.cod_cur) : '',
+                fecha_mat: hoy()
+            });
             setModo('insertar');
         } catch (err) {
             setMsg({ texto: err.message, tipo: 'error' });
@@ -98,7 +122,7 @@ export default function Matricula() {
         const r = registros.find(x => String(x.id_mat) === String(seleccionadoId));
         if (!r) return;
         setForm({
-            id_est: r.id_est, cod_cur: r.cod_cur,
+            id_est: r.id_est, cod_cur: r.cod_cur, cod_sec: r.cod_sec || '',
             fecha_mat: r.fecha_mat ? String(r.fecha_mat).slice(0, 10) : hoy(),
             costo_mat: r.costo_mat ?? '', estado_mat: r.estado_mat || 'Pendiente',
             estado: r.estado || 'Activo'
@@ -168,6 +192,7 @@ export default function Matricula() {
         { titulo: 'ID', valor: r => r.id_mat },
         { titulo: 'Estudiante', valor: r => nombreEstudiante(r.id_est) },
         { titulo: 'Curso', valor: r => nombreCurso(r.cod_cur) },
+        { titulo: 'Sección', valor: r => r.cod_sec || '' },
         { titulo: 'Fecha', valor: r => (r.fecha_mat ? String(r.fecha_mat).slice(0, 10) : '') },
         { titulo: 'Costo', valor: r => (r.costo_mat === null || r.costo_mat === undefined ? '' : Number(r.costo_mat)) },
         { titulo: 'Pago', valor: r => r.estado_mat },
@@ -208,16 +233,32 @@ export default function Matricula() {
                             <div className="form-grid">
                                 <label>Estudiante
                                     <select {...campo('id_est')} required>
-                                        {estudiantes.map(e => (
+                                        {estudiantes.filter(e => esActivo(e) || String(e.id_est) === String(form.id_est)).map(e => (
                                             <option key={e.id_est} value={e.id_est}>{e.pnom_est} {e.pape_est}</option>
                                         ))}
                                     </select>
                                 </label>
                                 <label>Curso
-                                    <select {...campo('cod_cur')} required>
-                                        {cursos.map(c => (
+                                    <select value={form.cod_cur} onChange={e => cambiarCurso(e.target.value)} required>
+                                        {cursos.filter(c => esActivo(c) || String(c.cod_cur) === String(form.cod_cur)).map(c => (
                                             <option key={c.cod_cur} value={c.cod_cur}>{c.nom_cur}</option>
                                         ))}
+                                    </select>
+                                </label>
+                                <label>Sección
+                                    <select {...campo('cod_sec')} required>
+                                        <option value="" disabled>
+                                            {secciones.some(s => String(s.cod_cur) === String(form.cod_cur) && esActivo(s))
+                                                ? 'Selecciona una sección' : 'Este curso no tiene secciones activas'}
+                                        </option>
+                                        {secciones
+                                            .filter(s => String(s.cod_cur) === String(form.cod_cur) && (esActivo(s) || s.cod_sec === form.cod_sec))
+                                            .map(s => (
+                                                <option key={s.cod_sec} value={s.cod_sec}
+                                                        disabled={llena(s) && s.cod_sec !== form.cod_sec}>
+                                                    {textoSeccion(s)}
+                                                </option>
+                                            ))}
                                     </select>
                                 </label>
                                 <label>Fecha<input type="date" required {...campo('fecha_mat')} /></label>
@@ -246,7 +287,7 @@ export default function Matricula() {
                 <table>
                     <thead>
                         <tr>
-                            <th>ID</th><th>Estudiante</th><th>Curso</th><th>Fecha</th>
+                            <th>ID</th><th>Estudiante</th><th>Curso</th><th>Sección</th><th>Fecha</th>
                             <th>Costo</th><th>Pago</th><th>Estado</th>
                         </tr>
                     </thead>
@@ -258,6 +299,7 @@ export default function Matricula() {
                                 <td>{r.id_mat}</td>
                                 <td>{nombreEstudiante(r.id_est)}</td>
                                 <td>{nombreCurso(r.cod_cur)}</td>
+                                <td>{r.cod_sec || '—'}</td>
                                 <td>{r.fecha_mat ? String(r.fecha_mat).slice(0, 10) : ''}</td>
                                 <td>{r.costo_mat ?? ''}</td>
                                 <td>{r.estado_mat}</td>

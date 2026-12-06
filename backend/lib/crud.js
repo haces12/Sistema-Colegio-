@@ -15,12 +15,14 @@ const mayuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
  *   dependientes: [{ tabla, fk, nombre }]           // hijos que impiden la baja
  *   unicoActivo: { campos: [...], mensaje }         // no repetir entre registros activos
  *   listaSql                                        // SELECT personalizado (opcional)
+ *   validarExtra: async ({ datos, actual, final, id }) // reglas propias de la tabla;
+ *                 puede completar campos en `datos` (ej. derivar el curso de la sección)
  * }
  */
 function crearCrud(config) {
   const {
     tabla, pk, pkAuto = true, nombre, esquema,
-    referencias = {}, dependientes = [], unicoActivo, listaSql
+    referencias = {}, dependientes = [], unicoActivo, listaSql, validarExtra
   } = config;
 
   async function buscar(id) {
@@ -30,14 +32,16 @@ function crearCrud(config) {
   }
 
   // El registro padre debe existir y estar Activo.
-  async function verificarReferencias(datos, actual = {}) {
+  // Si se reactiva un registro (Inactivo -> Activo) se revisan todos sus padres.
+  async function verificarReferencias(datos, actual = {}, reactivando = false) {
+    const valores = reactivando ? { ...actual, ...datos } : datos;
     for (const [campo, ref] of Object.entries(referencias)) {
-      if (!(campo in datos) || datos[campo] === null) continue;
-      if (String(datos[campo]) === String(actual[campo])) continue; // no cambió
-      const [filas] = await db.query('SELECT estado FROM ?? WHERE ?? = ?', [ref.tabla, ref.pk, datos[campo]]);
-      if (!filas.length) throw new HttpError(400, `${mayuscula(ref.nombre)} seleccionado no existe.`);
+      if (!(campo in valores) || valores[campo] === null) continue;
+      if (!reactivando && String(valores[campo]) === String(actual[campo])) continue; // no cambió
+      const [filas] = await db.query('SELECT estado FROM ?? WHERE ?? = ?', [ref.tabla, ref.pk, valores[campo]]);
+      if (!filas.length) throw new HttpError(400, `${mayuscula(ref.nombre)} no existe.`);
       if (filas[0].estado !== 'Activo') {
-        throw new HttpError(400, `${mayuscula(ref.nombre)} seleccionado está inactivo. Elige uno activo.`);
+        throw new HttpError(400, `No se puede asignar ${ref.nombre} porque está en estado Inactivo.`);
       }
     }
   }
@@ -88,6 +92,7 @@ function crearCrud(config) {
         if (filas.length) throw new HttpError(409, `Ya existe ${nombre} con ese código.`);
       }
       await verificarReferencias(datos);
+      if (validarExtra) await validarExtra({ datos, actual: null, final: datos, id: null });
       await verificarUnico(datos);
       const [r] = await db.query('INSERT INTO ?? SET ?', [tabla, datos]);
       res.status(201).json({
@@ -104,7 +109,11 @@ function crearCrud(config) {
       if (datos.estado === 'Inactivo' && actual.estado !== 'Inactivo') {
         await verificarDependientes(req.params.id);
       }
-      await verificarReferencias(datos, actual);
+      const reactivando = datos.estado === 'Activo' && actual.estado === 'Inactivo';
+      await verificarReferencias(datos, actual, reactivando);
+      if (validarExtra) {
+        await validarExtra({ datos, actual, final: { ...actual, ...datos }, id: req.params.id });
+      }
       await verificarUnico({ ...actual, ...datos }, req.params.id);
 
       await db.query('UPDATE ?? SET ? WHERE ?? = ?', [tabla, datos, pk, req.params.id]);

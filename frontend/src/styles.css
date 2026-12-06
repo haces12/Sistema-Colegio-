@@ -585,3 +585,54 @@ tbody tr.selected td{ color: #fff; }
 @media (max-width: 640px) {
   .toolbar-export { margin-left: 0; }
 }
+
+/* ===== Días de la semana (formulario de clase) ===== */
+.dias-semana {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.dias-semana legend {
+  font-size: 12px;
+  color: var(--text-on-glass-soft);
+  margin-bottom: 6px;
+  padding: 0;
+}
+.form-grid .dias-semana label {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  user-select: none;
+  font-size: 13px;
+  color: var(--text-on-glass);
+}
+.form-grid .dias-semana label.marcado {
+  background: var(--indigo);
+  border-color: var(--indigo);
+  color: #fff;
+}
+.form-grid .dias-semana input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+  accent-color: #fff;
+}
+
+/* ===== Ocupación de secciones ===== */
+.cupo {
+  font-variant-numeric: tabular-nums;
+}
+.cupo.lleno {
+  background: var(--danger);
+  color: #fff;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+}
