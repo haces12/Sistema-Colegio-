@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import CoolAlert from 'coolalertjs/dist/coolalert.js';
+import { FileSpreadsheet, FileText } from 'lucide-react';
 import { exportarExcel, exportarPDF } from '../utils/exportar.js';
 
 /**
@@ -39,11 +40,11 @@ export default function ExportarBotones({ titulo, archivo, columnas, filas, filt
         <div className="toolbar-export">
             <button type="button" className="btn excel" disabled={!!generando}
                     onClick={() => exportar('excel')} title="Exportar a Excel">
-                <i className="bi bi-file-earmark-excel" /> {generando === 'excel' ? 'Generando…' : 'Excel'}
+                <FileSpreadsheet size={16} /> {generando === 'excel' ? 'Generando…' : 'Excel'}
             </button>
             <button type="button" className="btn pdf" disabled={!!generando}
                     onClick={() => exportar('pdf')} title="Exportar a PDF">
-                <i className="bi bi-file-earmark-pdf" /> {generando === 'pdf' ? 'Generando…' : 'PDF'}
+                <FileText size={16} /> {generando === 'pdf' ? 'Generando…' : 'PDF'}
             </button>
         </div>
     );
