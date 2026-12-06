@@ -1,61 +1,29 @@
-const controller = {};
+const { crearCrud } = require('../lib/crud');
+const { campoEstado } = require('../lib/validar');
 
-controller.list = (req, res) => {
-    req.getConnection((error,conn) =>{
-        conn.query('select *from profesor',(err,profesor) =>{
-            if(err){
-                res.json(err);
-            }
-            res.json(profesor);
-        });
-
-    });
-
-};
-
-controller.edit = (req, res) => {
-
-    const {id_emp}= req.params;
-   
-    req.getConnection((err,conn) =>{
-        conn.query('select *from profesor where id_emp=?', [id_emp], (err,profesor) => {
-            res.json(profesor[0]);
-
-        });
-
-    });
-
-};
-
-controller.save = (req,res) =>{
-    const data = req.body;
-   req.getConnection((err,conn)=> {
-       conn.query('insert into profesor set?', [data], (err,profesor) => {
-        res.json(profesor);
-       });
-   })
-};
-
-controller.update = (req,res) =>{
-
-    const {id_emp}= req.params;
-    const nuevo_profesor = req.body;
-  
-    req.getConnection((err, conn) => {
-        conn.query('update profesor set ? where id_emp =?', [nuevo_profesor, id_emp], (err,rows) =>{ 
-            res.json({ message: "Registro Actualizado" }); 
-
-        });
-    });
-};
-
-controller.delete = (req,res) =>{
-    const {id_emp}= req.params; 
-  req.getConnection((err,conn) => {
-      conn.query('update profesor set estado = "INACTIVO" where id_emp=?', [id_emp], (err, rows) => {
-        res.json({ message: "Registro Eliminado" }); 
-      });
-  })
-};
-
-module.exports =controller;
+module.exports = crearCrud({
+  tabla: 'profesor',
+  pk: 'id_emp',
+  pkAuto: false, // el profesor usa el mismo id del empleado
+  nombre: 'el profesor',
+  // Incluye el nombre del empleado para que el frontend lo pueda mostrar
+  listaSql: `
+    SELECT p.*, e.pnom_emp, e.snom_emp, e.pape_emp, e.sape_emp
+    FROM profesor p
+    JOIN empleado e ON e.id_emp = p.id_emp
+    ORDER BY p.id_emp`,
+  esquema: {
+    id_emp: { tipo: 'entero', requerido: true, etiqueta: 'Empleado' },
+    especialidad_pr: { tipo: 'texto', max: 60, etiqueta: 'Especialidad' },
+    exp_pr: { tipo: 'entero', min: 0, max: 60, etiqueta: 'Años de experiencia' },
+    titulo_pr: { tipo: 'texto', max: 80, etiqueta: 'Título' },
+    estado: campoEstado
+  },
+  referencias: {
+    id_emp: { tabla: 'empleado', pk: 'id_emp', nombre: 'el empleado' }
+  },
+  dependientes: [
+    { tabla: 'clase', fk: 'id_emp', nombre: 'clase(s)' },
+    { tabla: 'curso', fk: 'id_emp', nombre: 'curso(s)' }
+  ]
+});

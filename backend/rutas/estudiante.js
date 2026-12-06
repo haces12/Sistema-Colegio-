@@ -1,11 +1,8 @@
-const express = require('express');
-const router = express.Router();
+const { crearRutas, ADMIN, PROF_GUIA } = require('../lib/rutas');
+const controller = require('../controller/estudianteController');
 
-const estudianteController = require('../controller/estudianteController');
-router.get('/', estudianteController.list);
-router.post('/', estudianteController.save);
-router.delete('/:id_est', estudianteController.delete);
-router.get('/:id_est', estudianteController.edit);
-router.post('/:id_est', estudianteController.update);
-
-module.exports = router;
+module.exports = crearRutas(controller, {
+  // El profesor guía puede registrar y modificar estudiantes
+  crear: [ADMIN, PROF_GUIA],
+  modificar: [ADMIN, PROF_GUIA]
+});

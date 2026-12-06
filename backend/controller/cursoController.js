@@ -1,61 +1,23 @@
-const controller = {};
+const { crearCrud } = require('../lib/crud');
+const { campoEstado } = require('../lib/validar');
 
-controller.list = (req, res) => {
-    req.getConnection((error,conn) =>{
-        conn.query('select *from curso',(err,curso) =>{
-            if(err){
-                res.json(err);
-            }
-            res.json(curso);
-        });
-
-    });
-
-};
-
-controller.edit = (req, res) => {
-
-    const {cod_cur}= req.params;
-   
-    req.getConnection((err,conn) =>{
-        conn.query('select *from curso where cod_cur =?', [cod_cur], (err,curso) => {
-            res.json(curso[0]);
-
-        });
-
-    });
-
-};
-
-controller.save = (req,res) =>{
-    const data = req.body;
-   req.getConnection((err,conn)=> {
-       conn.query('insert into curso set?', [data], (err,curso) => {
-        res.json(curso);
-       });
-   })
-};
-
-controller.update = (req,res) =>{
-
-    const {cod_cur}= req.params;
-    const nuevo_curso = req.body;
-  
-    req.getConnection((err, conn) => {
-        conn.query('update curso set ? where cod_cur =?', [nuevo_curso, cod_cur], (err,rows) =>{ 
-            res.json({ message: "Registro Actualizado" }); 
-
-        });
-    });
-};
-
-controller.delete = (req,res) =>{
-    const {cod_cur}= req.params; 
-  req.getConnection((err,conn) => {
-      conn.query('update curso set estado = "INACTIVO" where cod_cur=?', [cod_cur], (err, rows) => {
-        res.json({ message: "Registro Eliminado" }); 
-      });
-  })
-};
-
-module.exports =controller;
+module.exports = crearCrud({
+  tabla: 'curso',
+  pk: 'cod_cur',
+  nombre: 'el curso',
+  esquema: {
+    nom_cur: { tipo: 'texto', max: 60, requerido: true, etiqueta: 'Nombre del curso' },
+    descrip_cur: { tipo: 'texto', max: 150, etiqueta: 'Descripción' },
+    horas_cur: { tipo: 'entero', min: 0, max: 1000, etiqueta: 'Horas' },
+    creditos_cur: { tipo: 'entero', min: 0, max: 50, etiqueta: 'Créditos' },
+    id_emp: { tipo: 'entero', etiqueta: 'Profesor encargado' },
+    estado: campoEstado
+  },
+  referencias: {
+    id_emp: { tabla: 'profesor', pk: 'id_emp', nombre: 'el profesor' }
+  },
+  dependientes: [
+    { tabla: 'seccion', fk: 'cod_cur', nombre: 'sección(es)' },
+    { tabla: 'matricula', fk: 'cod_cur', nombre: 'matrícula(s)' }
+  ]
+});

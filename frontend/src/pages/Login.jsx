@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { API_BASE } from '../api.js';
+import { API_BASE, leerMensajeError } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import logoImg from '../logo1.png';
 
@@ -24,8 +24,7 @@ export default function Login() {
                 body: JSON.stringify({ usuario: usuario.trim(), clave })
             });
             if (!res.ok) {
-                const texto = await res.text();
-                throw new Error(texto || 'Credenciales inválidas');
+                throw new Error(await leerMensajeError(res));
             }
             const data = await res.json();
             login(data.token, data.user);

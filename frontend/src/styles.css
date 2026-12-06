@@ -565,3 +565,23 @@ tbody tr.selected td{ color: #fff; }
 @media (max-width: 600px){
   .modal-content{ padding:22px 20px 20px; max-height:95vh; }
 }
+/* ===== Exportar a Excel / PDF ===== */
+.toolbar-export {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+.btn.excel, .btn.pdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+}
+.btn.excel { background: #1D7044; }
+.btn.excel:hover { background: #175C38; }
+.btn.pdf { background: #C0392B; }
+.btn.pdf:hover { background: #A5301F; }
+.btn.excel .bi, .btn.pdf .bi { font-size: 15px; }
+@media (max-width: 640px) {
+  .toolbar-export { margin-left: 0; }
+}

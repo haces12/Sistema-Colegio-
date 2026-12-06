@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import CoolAlert from 'coolalertjs/dist/coolalert.js';
+import ExportarBotones from '../components/ExportarBotones.jsx';
 import { apiFetch, puedeCrear, puedeModificar, puedeEliminar, normalizarTexto } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
@@ -142,7 +143,7 @@ export default function Matricula() {
                 setMsg({ texto: 'Matrícula ingresada.', tipo: 'ok' });
                 CoolAlert.show({ icon: 'success', title: '¡Guardado!', text: 'La matrícula fue ingresada correctamente.', confirmButtonText: 'Aceptar', showCancelButton: false });
             } else if (modo === 'modificar' && mostrarModificar) {
-                await apiFetch(`/matricula/${seleccionadoId}`, { method: 'POST', body: JSON.stringify(form) });
+                await apiFetch(`/matricula/${seleccionadoId}`, { method: 'PUT', body: JSON.stringify(form) });
                 setMsg({ texto: 'Matrícula actualizada.', tipo: 'ok' });
                 CoolAlert.show({ icon: 'success', title: '¡Actualizado!', text: 'La matrícula fue actualizada correctamente.', confirmButtonText: 'Aceptar', showCancelButton: false });
             }
@@ -161,6 +162,18 @@ export default function Matricula() {
         };
     }
 
+
+    // Columnas para exportar a Excel / PDF (las mismas de la tabla)
+    const columnasExportar = [
+        { titulo: 'ID', valor: r => r.id_mat },
+        { titulo: 'Estudiante', valor: r => nombreEstudiante(r.id_est) },
+        { titulo: 'Curso', valor: r => nombreCurso(r.cod_cur) },
+        { titulo: 'Fecha', valor: r => (r.fecha_mat ? String(r.fecha_mat).slice(0, 10) : '') },
+        { titulo: 'Costo', valor: r => (r.costo_mat === null || r.costo_mat === undefined ? '' : Number(r.costo_mat)) },
+        { titulo: 'Pago', valor: r => r.estado_mat },
+        { titulo: 'Estado', valor: r => r.estado }
+    ];
+
     return (
         <div className="page-inner">
             <div className="page-header-inner">
@@ -175,6 +188,8 @@ export default function Matricula() {
                     {mostrarIngresar && <button className="btn" onClick={abrirIngresar}>Ingresar</button>}
                     {mostrarModificar && <button className="btn" onClick={abrirModificar}>Modificar</button>}
                     {mostrarEliminar && <button className="btn danger" onClick={eliminar}>Eliminar</button>}
+                    <ExportarBotones titulo="Matrículas" archivo="matriculas" columnas={columnasExportar}
+                                     filas={registrosFiltrados} filtro={filtro} />
                 </div>
 
                 {mostrarBuscador && (

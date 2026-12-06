@@ -1,0 +1,15 @@
+# Dependencias (se instalan con npm install)
+node_modules/
+
+# Variables de entorno con contraseñas y secretos
+.env
+.env.*
+!.env.example
+
+# Build del frontend
+dist/
+
+# Archivos del sistema / editor
+.DS_Store
+*.log
+.vscode/

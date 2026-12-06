@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import CoolAlert from 'coolalertjs/dist/coolalert.js';
+import ExportarBotones from '../components/ExportarBotones.jsx';
 import { apiFetch, puedeEliminar, puedeModificar, normalizarTexto } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
@@ -110,7 +111,7 @@ export default function Empleado() {
                 setMsg({ texto: 'Empleado ingresado.', tipo: 'ok' });
                 CoolAlert.show({ icon: 'success', title: '¡Guardado!', text: 'El empleado fue ingresado correctamente.', confirmButtonText: 'Aceptar', showCancelButton: false });
             } else if (modo === 'modificar' && mostrarModificar) {
-                await apiFetch(`/empleado/${seleccionadoId}`, { method: 'POST', body: JSON.stringify(form) });
+                await apiFetch(`/empleado/${seleccionadoId}`, { method: 'PUT', body: JSON.stringify(form) });
                 setMsg({ texto: 'Empleado actualizado.', tipo: 'ok' });
                 CoolAlert.show({ icon: 'success', title: '¡Actualizado!', text: 'El empleado fue actualizado correctamente.', confirmButtonText: 'Aceptar', showCancelButton: false });
             }
@@ -129,6 +130,18 @@ export default function Empleado() {
         };
     }
 
+
+    // Columnas para exportar a Excel / PDF (las mismas de la tabla)
+    const columnasExportar = [
+        { titulo: 'ID', valor: r => r.id_emp },
+        { titulo: 'Nombre', valor: r => [r.pnom_emp, r.snom_emp].filter(Boolean).join(' ') },
+        { titulo: 'Apellido', valor: r => [r.pape_emp, r.sape_emp].filter(Boolean).join(' ') },
+        { titulo: 'Sexo', valor: r => r.sexo_emp },
+        { titulo: 'Teléfono', valor: r => r.tel_emp },
+        { titulo: 'Correo', valor: r => r.cor_emp },
+        { titulo: 'Estado', valor: r => r.estado }
+    ];
+
     return (
         <div className="page-inner">
             <div className="page-header-inner">
@@ -143,6 +156,8 @@ export default function Empleado() {
                     <button className="btn" onClick={abrirIngresar}>Ingresar</button>
                     {mostrarModificar && <button className="btn" onClick={abrirModificar}>Modificar</button>}
                     {mostrarEliminar && <button className="btn danger" onClick={eliminar}>Eliminar</button>}
+                    <ExportarBotones titulo="Empleados" archivo="empleados" columnas={columnasExportar}
+                                     filas={registrosFiltrados} filtro={filtro} />
                 </div>
 
                 {mostrarBuscador && (

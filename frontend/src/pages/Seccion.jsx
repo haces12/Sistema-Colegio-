@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import CoolAlert from 'coolalertjs/dist/coolalert.js';
+import ExportarBotones from '../components/ExportarBotones.jsx';
 import { apiFetch, puedeEliminar, puedeModificar, normalizarTexto } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
@@ -128,7 +129,7 @@ export default function Seccion() {
                 setMsg({ texto: 'Sección ingresada.', tipo: 'ok' });
                 CoolAlert.show({ icon: 'success', title: '¡Guardado!', text: 'La sección fue ingresada correctamente.', confirmButtonText: 'Aceptar', showCancelButton: false });
             } else if (modo === 'modificar' && mostrarModificar) {
-                await apiFetch(`/seccion/${seleccionadoId}`, { method: 'POST', body: JSON.stringify(form) });
+                await apiFetch(`/seccion/${seleccionadoId}`, { method: 'PUT', body: JSON.stringify(form) });
                 setMsg({ texto: 'Sección actualizada.', tipo: 'ok' });
                 CoolAlert.show({ icon: 'success', title: '¡Actualizado!', text: 'La sección fue actualizada correctamente.', confirmButtonText: 'Aceptar', showCancelButton: false });
             }
@@ -147,6 +148,17 @@ export default function Seccion() {
         };
     }
 
+
+    // Columnas para exportar a Excel / PDF (las mismas de la tabla)
+    const columnasExportar = [
+        { titulo: 'Código', valor: r => r.cod_sec },
+        { titulo: 'Cupo', valor: r => r.cupomax_sec },
+        { titulo: 'Edificio', valor: r => r.edificio_sec },
+        { titulo: 'Aula', valor: r => r.aula_sec },
+        { titulo: 'Curso', valor: r => nombreCurso(r.cod_cur) },
+        { titulo: 'Estado', valor: r => r.estado }
+    ];
+
     return (
         <div className="page-inner">
             <div className="page-header-inner">
@@ -160,6 +172,8 @@ export default function Seccion() {
                     <button className="btn" onClick={abrirIngresar}>Ingresar</button>
                     {mostrarModificar && <button className="btn" onClick={abrirModificar}>Modificar</button>}
                     {mostrarEliminar && <button className="btn danger" onClick={eliminar}>Eliminar</button>}
+                    <ExportarBotones titulo="Secciones" archivo="secciones" columnas={columnasExportar}
+                                     filas={registrosFiltrados} filtro={filtro} />
                 </div>
 
                 {mostrarBuscador && (

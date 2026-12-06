@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import CoolAlert from 'coolalertjs/dist/coolalert.js';
+import ExportarBotones from '../components/ExportarBotones.jsx';
 import { apiFetch, puedeEliminar, puedeModificar, normalizarTexto } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
@@ -32,7 +33,7 @@ export default function Curso() {
     }
 
     async function cargarEmpleados() {
-        const emp = await apiFetch('/empleado');
+        const emp = await apiFetch('/profesor'); // el encargado debe ser un profesor
         setEmpleados(emp || []);
         return emp || [];
     }
@@ -128,7 +129,7 @@ export default function Curso() {
                 setMsg({ texto: 'Curso ingresado.', tipo: 'ok' });
                 CoolAlert.show({ icon: 'success', title: '¡Guardado!', text: 'El curso fue ingresado correctamente.', confirmButtonText: 'Aceptar', showCancelButton: false });
             } else if (modo === 'modificar' && mostrarModificar) {
-                await apiFetch(`/curso/${seleccionadoId}`, { method: 'POST', body: JSON.stringify(form) });
+                await apiFetch(`/curso/${seleccionadoId}`, { method: 'PUT', body: JSON.stringify(form) });
                 setMsg({ texto: 'Curso actualizado.', tipo: 'ok' });
                 CoolAlert.show({ icon: 'success', title: '¡Actualizado!', text: 'El curso fue actualizado correctamente.', confirmButtonText: 'Aceptar', showCancelButton: false });
             }
@@ -147,6 +148,18 @@ export default function Curso() {
         };
     }
 
+
+    // Columnas para exportar a Excel / PDF (las mismas de la tabla)
+    const columnasExportar = [
+        { titulo: 'ID', valor: r => r.cod_cur },
+        { titulo: 'Nombre', valor: r => r.nom_cur },
+        { titulo: 'Descripción', valor: r => r.descrip_cur },
+        { titulo: 'Horas', valor: r => r.horas_cur },
+        { titulo: 'Créditos', valor: r => r.creditos_cur },
+        { titulo: 'Encargado', valor: r => (r.id_emp ? nombreEncargado(r.id_emp) : '') },
+        { titulo: 'Estado', valor: r => r.estado }
+    ];
+
     return (
         <div className="page-inner">
             <div className="page-header-inner">
@@ -161,6 +174,8 @@ export default function Curso() {
                     <button className="btn" onClick={abrirIngresar}>Ingresar</button>
                     {mostrarModificar && <button className="btn" onClick={abrirModificar}>Modificar</button>}
                     {mostrarEliminar && <button className="btn danger" onClick={eliminar}>Eliminar</button>}
+                    <ExportarBotones titulo="Cursos" archivo="cursos" columnas={columnasExportar}
+                                     filas={registrosFiltrados} filtro={filtro} />
                 </div>
 
                 {mostrarBuscador && (
